@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 4: Secure Connect & Communication Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="navbar">
+      <div class="nav-brand">
+        <div class="logo-icon">🔒</div>
+        <div>
+          <h1>Secure Connect Platform</h1>
+          <span class="subtitle">Lab 4: JWT, RBAC, Notes CRUD & Socket.IO Chat</span>
+        </div>
+      </div>
+      <div class="status-badges">
+        <div class="badge" id="server-badge">
+          <span class="dot online"></span> API: <span id="server-status-text">Online (5000)</span>
+        </div>
+        <div class="badge" id="socket-badge">
+          <span class="dot" id="socket-dot"></span> Socket: <span id="socket-status-text">Connecting...</span>
+        </div>
+        <div class="badge user-badge" id="user-session-badge" style="display: none;">
+          👤 <span id="header-username">Not Logged In</span> (<span id="header-role">user</span>)
+          <button id="header-logout-btn" class="btn-xs">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="auth-tab">🔑 Auth & JWT</button>
+      <button class="tab-btn" data-tab="notes-tab">📝 Notes (Protected CRUD)</button>
+      <button class="tab-btn" data-tab="admin-tab">🛡️ RBAC Admin</button>
+      <button class="tab-btn" data-tab="chat-tab">💬 Real-Time Chat (Socket.IO)</button>
+      <button class="tab-btn" data-tab="demo-tab">⚡ Quick Lab Demo</button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+      <!-- 1. AUTH TAB -->
+      <section id="auth-tab" class="tab-pane active">
+        <div class="grid-2col">
+          <!-- Signup Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Sign Up</h2>
+              <span class="method post">POST /api/auth/signup</span>
+            </div>
+            <form id="signup-form">
+              <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="signup-username" placeholder="e.g. victor" required>
+              </div>
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="signup-email" placeholder="e.g. victor@example.com" required>
+              </div>
+              <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="signup-password" placeholder="At least 6 characters" required>
+              </div>
+              <div class="form-group">
+                <label>Role</label>
+                <select id="signup-role">
+                  <option value="user">User (Standard)</option>
+                  <option value="admin">Admin (RBAC privileges)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Create Account</button>
+            </form>
+          </div>
+
+          <!-- Login Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Login</h2>
+              <span class="method post">POST /api/auth/login</span>
+            </div>
+            <form id="login-form">
+              <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="login-email" placeholder="e.g. victor@example.com" required>
+              </div>
+              <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="login-password" placeholder="Your password" required>
+              </div>
+              <button type="submit" class="btn btn-success">Login & Get JWT Token</button>
+            </form>
+            <div class="token-box-wrapper">
+              <label>Current JWT Token:</label>
+              <div class="token-display">
+                <textarea id="jwt-display" readonly placeholder="No token present. Please login to receive a JWT."></textarea>
+                <button id="copy-token-btn" class="btn btn-secondary btn-sm">Copy Token</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. NOTES TAB -->
+      <section id="notes-tab" class="tab-pane">
+        <div class="banner info-banner">
+          🔒 <strong>Protected Resource:</strong> Requests to <code>/api/notes</code> require a valid JWT token in <code>Authorization: Bearer &lt;token&gt;</code>.
+          <button id="test-unauthorized-btn" class="btn btn-warning btn-sm" style="margin-left: 12px;">Test Request Without Token (Expects 403)</button>
+        </div>
+
+        <div class="grid-layout">
+          <!-- Create Note Form -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Create New Note</h2>
+              <span class="method post">POST /api/notes</span>
+            </div>
+            <form id="create-note-form">
+              <div class="form-group">
+                <label>Note Title</label>
+                <input type="text" id="note-title" placeholder="e.g. My First Note" required>
+              </div>
+              <div class="form-group">
+                <label>Content</label>
+                <textarea id="note-content" rows="3" placeholder="e.g. This is my first note of web dev -III" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Note</button>
+            </form>
+          </div>
+
+          <!-- Note List -->
+          <div class="card full-width">
+            <div class="card-header">
+              <h2>My Notes (<span id="notes-count">0</span>)</h2>
+              <div>
+                <span class="method get">GET /api/notes</span>
+                <button id="refresh-notes-btn" class="btn btn-secondary btn-sm" style="margin-left: 8px;">Refresh</button>
+              </div>
+            </div>
+            <div id="notes-list" class="notes-grid">
+              <p class="placeholder-text">No notes found. Create a note above or log in to view your notes.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ADMIN TAB (RBAC) -->
+      <section id="admin-tab" class="tab-pane">
+        <div class="banner" id="rbac-status-banner">
+          🛡️ <strong>RBAC Gatekeeper:</strong> Routes under <code>/api/admin/*</code> require <code>role: "admin"</code>.
+        </div>
+
+        <div class="grid-2col">
+          <div class="card">
+            <div class="card-header">
+              <h2>All Users in Platform</h2>
+              <span class="method get">GET /api/admin/users</span>
+            </div>
+            <button id="fetch-admin-users-btn" class="btn btn-secondary">Fetch Users List</button>
+            <div id="admin-users-container" class="admin-data-box">
+              <pre>Click "Fetch Users List" to query admin endpoint.</pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>All Platform Notes</h2>
+              <span class="method get">GET /api/admin/notes</span>
+            </div>
+            <button id="fetch-admin-notes-btn" class="btn btn-secondary">Fetch All System Notes</button>
+            <div id="admin-notes-container" class="admin-data-box">
+              <pre>Click "Fetch All System Notes" to query admin endpoint.</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CHAT TAB (Socket.IO) -->
+      <section id="chat-tab" class="tab-pane">
+        <div class="chat-wrapper">
+          <!-- Chat Sidebar -->
+          <div class="chat-sidebar">
+            <h3>Rooms</h3>
+            <ul class="room-list">
+              <li class="room-item active" data-room="general"># general</li>
+              <li class="room-item" data-room="lab-questions"># lab-questions</li>
+              <li class="room-item" data-room="random"># random</li>
+            </ul>
+            <div class="custom-room-box">
+              <input type="text" id="custom-room-input" placeholder="Join custom room...">
+              <button id="join-custom-room-btn" class="btn btn-secondary btn-sm">Join</button>
+            </div>
+            <div class="chat-user-settings">
+              <label>Chat Display Name:</label>
+              <input type="text" id="chat-username-input" value="Guest">
+            </div>
+          </div>
+
+          <!-- Chat Window -->
+          <div class="chat-window">
+            <div class="chat-window-header">
+              <div>
+                <span class="chat-current-room" id="current-room-name"># general</span>
+                <span class="chat-socket-id" id="chat-socket-id">Socket ID: ...</span>
+              </div>
+              <div class="quick-sim-buttons">
+                <span style="font-size: 11px; color: var(--text-dim);">Simulate Fig 3:</span>
+                <button id="sim-aditi-btn" class="btn-xs">Aditi 🚀</button>
+                <button id="sim-rohan-btn" class="btn-xs">Rohan 💬</button>
+              </div>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+              <div class="system-message">Welcome to the real-time chat room. Messages are delivered instantly using Socket.IO!</div>
+            </div>
+
+            <form id="chat-send-form" class="chat-input-bar">
+              <input type="text" id="chat-message-input" placeholder="Type a real-time message..." autocomplete="off" required>
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. QUICK LAB DEMO TAB -->
+      <section id="demo-tab" class="tab-pane">
+        <div class="card full-width">
+          <div class="card-header">
+            <h2>Automated Lab 4 Verification Runner</h2>
+            <button id="run-lab-demo-btn" class="btn btn-primary">▶ Run Full Lab Scenario</button>
+          </div>
+          <p style="color: var(--text-dim); margin-bottom: 16px;">
+            Executes the exact sequence documented in the assignment:
+            <strong>Signup "victor" &rarr; Login &rarr; Attempt Notes without token (403) &rarr; Create "My First Note" & "My Second Note" &rarr; Fetch Notes with JWT &rarr; Test Socket.IO Chat</strong>.
+          </p>
+          <div id="demo-timeline" class="timeline-container">
+            <div class="timeline-empty">Click "Run Full Lab Scenario" to execute automated test flow and observe results live.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Inspector / Response Console -->
+    <div class="console-drawer">
+      <div class="console-header">
+        <span>📟 Live Server / API Response Console</span>
+        <button id="clear-console-btn" class="btn-xs">Clear Console</button>
+      </div>
+      <div class="console-body" id="console-output">
+        <div class="console-line info">[System] Application loaded. Server: http://localhost:5000</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
